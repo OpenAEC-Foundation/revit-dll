@@ -4,6 +4,7 @@ mod compound;
 mod curve_elements;
 mod curves;
 mod families;
+mod family_def;
 pub mod fonts;
 mod groups;
 mod hosted;

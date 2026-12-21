@@ -16,6 +16,9 @@
 //! - `{"query": "classes"}`: class name → number of elements;
 //! - `{"query": "objects", "class": "VWall", "limit": 10, "offset": 0}`: elements of a class and its
 //!   subclasses, `{"class", "total", "objects"}`.
+//! - `{"query": "family"}`: the definition of the family a `.rfa` file defines, or with `"id"` of a
+//!   family loaded in a project: parameters with formulas, types, forms, reference planes,
+//!   labelled dimensions, equalities, alignments and driven values (`rvt_model::FamilyDefinition`).
 
 use std::ffi::{c_char, CStr, CString};
 
@@ -58,7 +61,13 @@ fn answer(doc: &rvt_read::Document, request: &str) -> Result<Value, String> {
             let objects: Vec<_> = ids.iter().skip(offset).take(limit).filter_map(|&id| doc.object(id)).collect();
             Ok(json!({"class": class, "total": ids.len(), "objects": objects}))
         }
-        other => Err(format!("unknown query {other:?} (info, object, classes, objects)")),
+        "family" => {
+            doc.object_store().ok_or_else(no_store)?;
+            let family = req.get("id").and_then(Value::as_u64);
+            let d = doc.family_definition(family).ok_or("no family definition (the file defines no family, or no such family)")?;
+            to(serde_json::to_value(d))
+        }
+        other => Err(format!("unknown query {other:?} (info, object, classes, objects, family)")),
     }
 }
 
