@@ -6,7 +6,9 @@
 
 use serde::Serialize;
 
+pub mod family;
 pub mod object;
+pub use family::*;
 pub use object::{ChannelCoverage, Coverage, FailingClass, FieldValue, FieldView, NestedObject, ObjectView};
 
 /// Generic view of one element: what the element table says about it.

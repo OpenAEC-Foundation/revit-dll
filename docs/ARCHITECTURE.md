@@ -39,6 +39,7 @@ A port counts as done only when the Rust output matches the reference export:
 | Stairs runs (step 722: width, base/top elevation) | **done** | 111 files, 56 runs, 0 mismatches |
 | Stairs (§33: riser, tread, base/top level and offset, height, risers, base z, runs, run geometry: sketch lines + cached walk path incl. helix; 2014–2017 layout; `type` still open) | **done** (core + run geometry) | 111 files, 39 stairs, 0 mismatches |
 | Generic objects (par C): every element as its schema class with typed fields (channel 102 + header 101, `Formats/Latest`; extensible storage via the ES schemas in `Global/Latest`) | **done** | 117 files 2020–2026 + 2014–2021 sample: 101/102/103 100 % decoded (1 empty record per file excepted); levels 332/332, walls 1622/1622, materials 763/763 against typed readers / reference (see `docs/par-generic-objects.md`) |
+| Family definitions (`rvt_read::family_def`, through the generic objects): parameters with formula text and value, types, forms with profile loops, reference planes, dimensions with label and equality, locked alignments, parameter links, driven values, nested families | **started** | 88/88 families of a 2019 library and 5 samples 2024-2026 read; 94 formulas; `KC_straal`, `f_straal` and the `rounddown` formulas recomputed from the stored type values; no comparison with the API yet |
 | Schedules (`rvt_export::schedules`, open-research): definition of every ViewSchedule (fields, filters, sort/group, totals) through the generic objects; rows computed from the category's elements, stored parameters (instance, type, family type `m_pParams`) and built-ins (wall length/area/volume, levels, views, sheets, revisions) | **started** | rvt100 045 'RE Wandstaat' as built (2 rows); snowdon arch 2025: 43 schedules, 90 % of visible cells filled; Revit check of rows and filter operators open |
 | Other semantic readers (≈ 200 lists of the reference export) | not started (raw fields reachable through the generic objects) | — |
 | Query API: `Document::open`, `info`, `element(id)`, `elements()`, `elements_in_category`, `levels`, `walls`; `object(id)`, `objects_of_class`, `classes`, `object_coverage` (par C) | **started** | CLI `rvt info/element/category/levels/object/objects/classes/coverage` |
@@ -104,3 +105,39 @@ without bindings for every struct.
   `o`; regex `finditer` matches do not overlap.
 - Sets of ids used across partitions (level types, wall types, phases, owners) are built once in
   `Document::from_partitions`, as the reference export builds its globals.
+
+## Family definitions
+
+`Document::family_definition` (`rvt family <file> [family id]`, query `family`) reads what makes a
+family parametric, all through the generic objects:
+
+- parameters and values per type: `Family.m_familyParams`, `m_pFamilyTypes`; formula trees in
+  `NamedParam.m_oExpression`; caption, spec, group and shared GUID from the `ParamElem`;
+- forms: classes derived from `GenSweep`, `m_cutting` = void; loops in
+  `ExtrusionElemExtrusionHelper.m_pCurveLoops`, or through `SketchMembership.m_groupId` of the
+  `CurveElem`s;
+- sketches: every sketch of the family with its curves, which for a profile family is the profile;
+- parameter links (material, visible, ...): `FamilyParametrizedElemParamsCell.m_paramDrivenData`;
+- labelled dimensions: `Dimension.m_ArrSegInfo[].m_paramId`; what a dimension measures between:
+  `m_witnessRefs[].m_pWitnessRef.m_geomRef.m_elemId`;
+- equality: segment flag 2. In 90 dimensions of 93 families every segment with it is as long as
+  the others of its dimension, and no segment of those dimensions lacks it;
+- locked alignments: `Alignment` elements, with their two witnesses and `m_constrDir`;
+- driven values: `m_oFamDimConstrMgr.m_paramExprs` (sum of factor x parameter) and
+  `m_drivenDimSegs` (offset + sum of factor x dimension segment);
+- nesting: `FamilyInstance` elements owned by the family;
+- a family loaded in a project is read from its own document; its types stay on the project's
+  `Family` element.
+
+Limits:
+
+- Formula codes come from recomputing formulas with the values stored per type. Functions 8 and
+  14 are unknown (14 gives a positive argument back unchanged), and `>`/`<` could be `>=`/`<=`.
+- The file keeps a constant's value, not the unit its author typed: lengths are written in
+  millimetres, angles in degrees. Files before about 2021 have a unit type number instead of a
+  spec; 0 is a length and 3 an angle, the others are passed on as they are and their constants
+  written plain.
+- Which flag locks a dimension is not established: segment flag 1 and the dimension flags are
+  passed on as stored. `m_refName` of reference planes and `FamElemVisibility.m_flags` too.
+- Nothing here was compared with the API yet. Blend, sweep and swept blend profiles are only as
+  far as sketches give them. Only a few built-in parameters have a name.

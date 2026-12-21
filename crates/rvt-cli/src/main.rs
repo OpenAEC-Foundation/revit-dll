@@ -26,6 +26,7 @@ const USAGE: &str = "usage:
   rvt building_pads <file.rvt>         building pads (level, offset, outline, cut surface)
   rvt group_definition_members <file>  hidden group type definition copies
   rvt stairs_runs <file.rvt>           stairs runs (width, base and top elevation)
+  rvt family <file> [family id]        a family's definition: parameters with formulas, types, forms, constraints
   rvt families <file.rvt>              family document chains and symbol -> family
   rvt solids <file.rvt>                extrusion solids per family chain
   rvt wall_types <file.rvt>            type catalogue with layers (wall/floor/roof/ceiling types)
@@ -263,6 +264,14 @@ fn run(args: &[String]) -> Result<Value, String> {
             let chains: Vec<Value> =
                 doc.family_solids_by_chain().into_iter().map(|(s, i, v)| json!({"stream": s, "index": i, "solids": v})).collect();
             Ok(json!({"chains": chains}))
+        }
+        "family" => {
+            let doc = rvt_read::Document::open(path).map_err(err)?;
+            let family: Option<u64> = args.get(2).and_then(|f| f.parse().ok());
+            match doc.family_definition(family) {
+                Some(d) => to(serde_json::to_value(d)),
+                None => Err(format!("{path}: no family definition (no object records, or no such family)")),
+            }
         }
         "families" => {
             let doc = rvt_read::Document::open(path).map_err(err)?;
