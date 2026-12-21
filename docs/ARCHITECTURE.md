@@ -116,6 +116,7 @@ family parametric, all through the generic objects:
 - forms: classes derived from `GenSweep`, `m_cutting` = void; loops in
   `ExtrusionElemExtrusionHelper.m_pCurveLoops`, or through `SketchMembership.m_groupId` of the
   `CurveElem`s;
+- sketches: every sketch of the family with its curves, which for a profile family is the profile;
 - parameter links (material, visible, ...): `FamilyParametrizedElemParamsCell.m_paramDrivenData`;
 - labelled dimensions: `Dimension.m_ArrSegInfo[].m_paramId`; what a dimension measures between:
   `m_witnessRefs[].m_pWitnessRef.m_geomRef.m_elemId`;
@@ -134,7 +135,8 @@ Limits:
   14 are unknown (14 gives a positive argument back unchanged), and `>`/`<` could be `>=`/`<=`.
 - The file keeps a constant's value, not the unit its author typed: lengths are written in
   millimetres, angles in degrees. Files before about 2021 have a unit type number instead of a
-  spec; 0 is a length, the others are passed on as they are and their constants written plain.
+  spec; 0 is a length and 3 an angle, the others are passed on as they are and their constants
+  written plain.
 - Which flag locks a dimension is not established: segment flag 1 and the dimension flags are
   passed on as stored. `m_refName` of reference planes and `FamElemVisibility.m_flags` too.
 - Nothing here was compared with the API yet. Blend, sweep and swept blend profiles are only as

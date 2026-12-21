@@ -15,6 +15,8 @@ pub struct FamilyDefinition {
     pub types: Vec<FamilyTypeDefinition>,
     pub solids: Vec<FamilySolid>,
     pub reference_planes: Vec<FamilyReferencePlane>,
+    /// Sketches with their curves: the profile of a profile family, the loops and paths of forms.
+    pub sketches: Vec<FamilySketch>,
     /// Dimensions, with the parameter that labels each segment.
     pub dimensions: Vec<FamilyDimension>,
     /// Locked alignments: two references held in one plane.
@@ -37,7 +39,7 @@ pub struct FamilyParameter {
     pub formula: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub spec: Option<String>,
-    /// Unit type number of files before about 2021, which have no spec; 0 = length.
+    /// Unit type number of files before about 2021, which have no spec; 0 = length, 3 = angle.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub unit_type: Option<i64>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -105,6 +107,13 @@ pub struct FamilyLink {
     pub property_name: String,
     pub parameter: i64,
     pub parameter_name: String,
+}
+
+#[derive(Debug, Clone, Serialize, PartialEq)]
+pub struct FamilySketch {
+    pub id: i64,
+    /// The curves of the sketch, each with the id of its curve element.
+    pub curves: Vec<Curve>,
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq)]

@@ -8,13 +8,15 @@
 //! numbers tell.
 //!
 //! Files before about 2021 store a unit type number instead of a spec. Unit type 0 is a length:
-//! it is on length parameters, and constants with it are round numbers in millimetres.
+//! it is on length parameters, and constants with it are round numbers in millimetres. Unit type 3
+//! is an angle: it is on an angle parameter whose value is a quarter turn in radians, and on the
+//! constant 1.5707963268 that the parameter is subtracted from.
 
 use std::collections::HashMap;
 
 use rvt_model::{
     Curve, DrivenDimension, DrivenDimensionTerm, DrivenValue, DrivenValueTerm, FamilyAlignment, FamilyDefinition, FamilyDimension, FamilyDimensionSegment, FamilyLink, FamilyParameter,
-    FamilyReferencePlane, FamilySolid, FamilyTypeDefinition, FamilyTypeValue, FamilyValue, FieldValue, FieldView, NestedFamily, ObjectView,
+    FamilyReferencePlane, FamilySketch, FamilySolid, FamilyTypeDefinition, FamilyTypeValue, FamilyValue, FieldValue, FieldView, NestedFamily, ObjectView,
 };
 
 use crate::objects::ObjectStore;
@@ -108,6 +110,7 @@ impl<'a> Node<'a> {
 /// Prefix of a spec text made from the unit type number of an older file.
 const UNIT_TYPE: &str = "unitType:";
 const UNIT_TYPE_LENGTH: &str = "unitType:0";
+const UNIT_TYPE_ANGLE: &str = "unitType:3";
 
 /// A formula as stored (`m_oExpression`).
 #[derive(Debug, Clone, PartialEq)]
@@ -188,7 +191,7 @@ pub(crate) fn render(e: &Expr, name: &dyn Fn(i64) -> String) -> String {
         Expr::Param(i) => name(*i),
         Expr::Num(v, spec) => match spec.as_deref() {
             Some(s) if s.contains(":length-") || s == UNIT_TYPE_LENGTH => format!("{} mm", number_text(v * 304.8)),
-            Some(s) if s.contains(":angle-") => format!("{}°", number_text(v.to_degrees())),
+            Some(s) if s.contains(":angle-") || s == UNIT_TYPE_ANGLE => format!("{}°", number_text(v.to_degrees())),
             _ => number_text(*v),
         },
         Expr::Str(s) => format!("\"{s}\""),
@@ -490,6 +493,9 @@ pub(crate) fn definition(store: &ObjectStore, family: Option<u64>, types_from: O
         });
     }
 
+    let mut sketches: Vec<FamilySketch> = sketch_curves.into_iter().map(|(id, curves)| FamilySketch { id, curves }).collect();
+    sketches.sort_by_key(|s| s.id);
+
     let symbols: HashMap<i64, (String, Option<i64>)> = store
         .ids_of_class("Symbol")
         .into_iter()
@@ -525,6 +531,7 @@ pub(crate) fn definition(store: &ObjectStore, family: Option<u64>, types_from: O
         types,
         solids,
         reference_planes,
+        sketches,
         dimensions,
         alignments,
         nested,
@@ -622,6 +629,7 @@ mod tests {
         assert_eq!(render(&plain, &names), "0.5");
         let old = Expr::Num(0.03280839895013123, Some("unitType:0".into()));
         assert_eq!(render(&old, &names), "10 mm");
+        assert_eq!(render(&Expr::Num(std::f64::consts::FRAC_PI_2, Some("unitType:3".into())), &names), "90°");
         assert_eq!(render(&Expr::Num(2.0, Some("unitType:4".into())), &names), "2");
     }
 
